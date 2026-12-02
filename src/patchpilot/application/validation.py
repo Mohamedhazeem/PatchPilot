@@ -26,3 +26,16 @@ def is_valid(raw: dict) -> bool:
         return True
     except ValidationError:
         return False
+
+
+def authorize(raw: dict, *, registry, role: str) -> bool:
+    """Domain + policy gate: schema valid, tool known, role meets tier."""
+    if not is_valid(raw):
+        return False
+    call = parse_model_output(raw)
+    from patchpilot.application import policy
+
+    required = {1: "repo:read", 2: "tier2:approve", 3: "tier3:approve"}.get(call.tier)
+    if required is None or not policy.allowed(policy.Role(role), required):
+        return False
+    return call.tool in registry

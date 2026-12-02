@@ -1,16 +1,13 @@
-"""/v1/repositories routes.
-
-Persistence is wired in the composition root (Phase 2 repositories); this MVP
-skeleton validates role + tenant and returns a structured envelope otherwise.
-"""
+"""/v1/repositories routes (wired to use case)."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from patchpilot.application import policy
-from patchpilot.infrastructure.errors import FORBIDDEN, envelope
+from patchpilot.application.repositories import ConnectRepoInput
+from patchpilot.infrastructure.errors import envelope
+from services.api.container import container
 from services.api.deps import get_context
 
 router = APIRouter(prefix="/v1", tags=["repositories"])
@@ -32,7 +29,9 @@ async def list_repositories(ctx=Depends(get_context)):
 
 @router.post("/repositories", status_code=201)
 async def connect_repository(body: ConnectRepoBody, ctx=Depends(get_context)):
-    if not policy.allowed(policy.Role(ctx.role), "repo:connect"):
-        return envelope(FORBIDDEN, "maintainer role required", ctx.trace_id)
-    # Persistence + installation verification run in the composition root.
-    return {"status": "pending", "tenant_id": str(ctx.tenant_id)}
+    data = ConnectRepoInput(
+        body.provider, body.external_account_id, body.provider_repo_id,
+        body.full_name, body.default_branch, body.installation_id,
+    )
+    repo_id = await container().repository_service.connect(ctx, data)
+    return {"id": str(repo_id), "tenant_id": str(ctx.tenant_id)}

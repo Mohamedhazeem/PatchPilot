@@ -47,3 +47,33 @@ class AuditWriter:
         row["event_hash"] = event_hash(self._prev, row)
         self._prev = row["event_hash"]
         return row
+
+    async def persist(self, row: dict) -> None:
+        """Append-only INSERT. The DB trigger blocks any UPDATE/DELETE."""
+        from sqlalchemy import text
+
+        await self._session.execute(
+            text(
+                "INSERT INTO app.audit_events "
+                "(tenant_id, actor_user_id, run_id, action, entity_type, entity_id, tool_name, tier, "
+                " input_hash, output_hash, approval_status, previous_event_hash, event_hash, metadata_redacted) "
+                "VALUES (:tenant_id, :actor_user_id, :run_id, :action, :entity_type, :entity_id, :tool_name, :tier, "
+                " :input_hash, :output_hash, :approval_status, :previous_event_hash, :event_hash, :metadata_redacted)"
+            ),
+            {
+                "tenant_id": row["tenant_id"],
+                "actor_user_id": row.get("actor_user_id"),
+                "run_id": row.get("run_id"),
+                "action": row["action"],
+                "entity_type": row["entity_type"],
+                "entity_id": row.get("entity_id"),
+                "tool_name": row.get("tool_name"),
+                "tier": row.get("tier"),
+                "input_hash": row.get("input_hash"),
+                "output_hash": row.get("output_hash"),
+                "approval_status": row.get("approval_status"),
+                "previous_event_hash": row.get("previous_event_hash"),
+                "event_hash": row["event_hash"],
+                "metadata_redacted": row["metadata_redacted"],
+            },
+        )

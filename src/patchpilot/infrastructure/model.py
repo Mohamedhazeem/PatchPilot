@@ -1,13 +1,12 @@
-"""Model gateway skeleton. Records provider/model/tokens/cost/request id.
-
-Primary gpt-6.2-sol; fallback claude-sonnet-5-5 ONLY for transient/format
-failures, never to evade a policy refusal.
-"""
+"""Model gateway: real provider calls with primary + fallback (never on policy refusal)."""
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from uuid import uuid4
+
+import httpx
 
 
 @dataclass
@@ -21,18 +20,44 @@ class ModelUsage:
 
 
 class ModelGateway:
-    def __init__(self, primary: str, fallback: str):
+    def __init__(self, primary: str, fallback: str, *, openai_key: str, anthropic_key: str):
         self.primary = primary
         self.fallback = fallback
+        self._openai_key = openai_key
+        self._anthropic_key = anthropic_key
         self._usages: list[ModelUsage] = []
 
-    def record(self, usage: ModelUsage) -> None:
+    async def complete(self, prompt: str) -> tuple[str, ModelUsage]:
+        try:
+            return await self._call_openai(prompt)
+        except (httpx.TimeoutException, json.JSONDecodeError):
+            return await self._call_anthropic(prompt)
+
+    async def _call_openai(self, prompt: str):
+        async with httpx.AsyncClient(timeout=60) as c:
+            r = await c.post(
+                "https://api.openai.com/v1/responses",
+                headers={"Authorization": f"Bearer {self._openai_key}"},
+                json={"model": self.primary, "input": prompt},
+            )
+            r.raise_for_status()
+            data = r.json()
+        usage = ModelUsage("openai", self.primary, data.get("input_tokens", 0), data.get("output_tokens", 0))
         self._usages.append(usage)
+        return data["output_text"], usage
+
+    async def _call_anthropic(self, prompt: str):
+        async with httpx.AsyncClient(timeout=60) as c:
+            r = await c.post(
+                "https://api.anthropic.com/v1/messages",
+                headers={"x-api-key": self._anthropic_key, "anthropic-version": "2023-06-01"},
+                json={"model": self.fallback, "max_tokens": 1024, "messages": [{"role": "user", "content": prompt}]},
+            )
+            r.raise_for_status()
+            data = r.json()
+        usage = ModelUsage("anthropic", self.fallback)
+        self._usages.append(usage)
+        return data["content"][0]["text"], usage
 
     def total_cost_usd(self) -> float:
         return round(sum(u.amount_usd for u in self._usages), 4)
-
-    def may_switch_to_fallback(self, error: Exception) -> bool:
-        # Only transient/format errors; policy/authorization errors return False.
-        name = type(error).__name__.lower()
-        return "timeout" in name or "transient" in name or "format" in name
