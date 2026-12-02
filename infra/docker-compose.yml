@@ -1,8 +1,8 @@
 # Local development stack (MVP). Production uses managed services + KMS.
+# On-demand: containers run only when you `make db.up` (no auto-start on boot).
 services:
   postgres:
     image: paradedb/paradedb:0.27.1
-    restart: unless-stopped
     environment:
       POSTGRES_DB: patchpilot
       POSTGRES_USER: app_migrator
@@ -15,7 +15,6 @@ services:
 
   redis:
     image: redis:8-alpine
-    restart: unless-stopped
     ports: ["${REDIS_PORT:-6379}:6379"]
 
 volumes:
