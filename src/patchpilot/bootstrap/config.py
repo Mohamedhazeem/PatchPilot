@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     embedding_model: str = "text-embedding-3-small"
     embedding_dimensions: int = 1536
     primary_model: str = "gpt-6.2-sol"
-    fallback_model: str = "claude-sonnet-5-5"
+    fallback_model: str = ""
     max_cost_usd: float = 5.00
 
     def redacted(self) -> dict[str, str]:

@@ -28,10 +28,16 @@ class ModelGateway:
         self._usages: list[ModelUsage] = []
 
     async def complete(self, prompt: str) -> tuple[str, ModelUsage]:
-        try:
-            return await self._call_openai(prompt)
-        except (httpx.TimeoutException, json.JSONDecodeError):
+        if self._openai_key:
+            try:
+                return await self._call_openai(prompt)
+            except (httpx.TimeoutException, json.JSONDecodeError):
+                if self._anthropic_key:
+                    return await self._call_anthropic(prompt)
+                raise
+        if self._anthropic_key:
             return await self._call_anthropic(prompt)
+        raise RuntimeError("no model provider configured (set OPENAI_API_KEY)")
 
     async def _call_openai(self, prompt: str):
         async with httpx.AsyncClient(timeout=60) as c:
