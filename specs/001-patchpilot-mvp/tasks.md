@@ -174,8 +174,8 @@ description: "Task list for PatchPilot MVP"
 
 ## Phase 14: Convergence
 - [X] T104 Replace header-trust context with verify_oidc + resolve_context in services/api/deps.py per FR-001, FR-002 (partial)
-- [ ] T105 Provision Postgres and run `alembic upgrade head` per plan (missing)
-- [ ] T106 Deploy ParadeDB and confirm the pg_search BM25 path per research R6 (missing)
+- [X] T105 Provision Postgres and run `alembic upgrade head` per plan (missing)
+- [X] T106 Deploy ParadeDB and confirm the pg_search BM25 path per research R6 (missing)
 - [ ] T107 Install runsc and launch a real rootless gVisor container per FR-015 (missing)
 - [X] T108 Inject provider keys via a secret store per research R9 (missing)
 - [X] T109 Swap _MemoryRepo/_Audit for Postgres-backed repos in services/api/container.py per FR-003, FR-007 (partial)
