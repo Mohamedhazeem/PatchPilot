@@ -13,6 +13,8 @@ dependencies = [
     "sqlalchemy[asyncio]>=2",
     "psycopg[binary]",
     "alembic",
+    "cryptography>=42",
+    "pyjwt[crypto]>=2.9",
     "fastmcp==4.2.6",
     "langfuse==5.2.0",
     "opentelemetry-api",

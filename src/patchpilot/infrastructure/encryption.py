@@ -8,6 +8,8 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
 
 @dataclass(frozen=True)
 class Envelope:
@@ -21,9 +23,13 @@ class CredentialCipher:
         self._key_ref = key_ref
 
     def encrypt(self, plaintext: bytes, kek: bytes) -> Envelope:
-        # Real impl uses AESGCM(kek).encrypt; kept minimal here.
+        if len(kek) != 32:
+            raise ValueError("KEK must be 32 bytes (AES-256)")
         nonce = os.urandom(12)
-        return Envelope(ciphertext=plaintext, key_ref=self._key_ref, nonce=nonce)
+        ct = AESGCM(kek).encrypt(nonce, plaintext, self._key_ref.encode())
+        return Envelope(ciphertext=ct, key_ref=self._key_ref, nonce=nonce)
 
     def decrypt(self, env: Envelope, kek: bytes) -> bytes:
-        return env.ciphertext
+        if len(kek) != 32:
+            raise ValueError("KEK must be 32 bytes (AES-256)")
+        return AESGCM(kek).decrypt(env.nonce, env.ciphertext, env.key_ref.encode())
