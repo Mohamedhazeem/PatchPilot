@@ -27,6 +27,7 @@ before opening a GitHub PR. It never merges, deploys, or runs arbitrary shell.
 uv sync
 cp .env.example .env
 pnpm install
+pnpm dev            # web dev server at http://localhost:3000
 ```
 
 ### Local database (Docker, on-demand)
