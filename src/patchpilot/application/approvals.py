@@ -33,6 +33,23 @@ class ApprovalService:
         self._store = store
         self._audit = audit
 
+    async def request_interrupt(
+        self, ctx: RequestContext, *, run_id: UUID, payload: object, manifest_hash: str, base_sha: str, expires_at: str
+    ) -> ApprovalRecord:
+        """Durable Tier-3 interrupt: persist a pending approval bound to the payload hash."""
+        rec = ApprovalRecord(
+            id=UUID(),
+            run_id=run_id,
+            status=ApprovalStatus.PENDING,
+            payload_hash=canonical_hash(payload),
+            manifest_hash=manifest_hash,
+            base_sha=base_sha,
+            expires_at=expires_at,
+        )
+        await self._store.save(ctx, rec)
+        self._audit.next(action="approval.request", entity_type="approval", entity_id=rec.id)
+        return rec
+
     async def decide(
         self,
         ctx: RequestContext,
