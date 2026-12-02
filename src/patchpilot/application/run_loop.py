@@ -41,8 +41,10 @@ class RunLoop:
         state = RunState.QUEUED
         state = transition(state, RunState.PLANNING, self._audit)
         state = transition(state, RunState.INVESTIGATING, self._audit)
+        budget.charge(model=True, wall=1, cost=0.01)
         if budget.exhausted():
             raise RunBlocked("budget exhausted")
+        budget.charge(tool=True)
         outcome = await self._patch.apply_and_validate(
             diff=diff,
             workspace_id=workspace_id,

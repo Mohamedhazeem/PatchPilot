@@ -30,7 +30,7 @@ class ModelGateway:
     async def complete(self, prompt: str) -> tuple[str, ModelUsage]:
         try:
             return await self._call_openai(prompt)
-        except httpx.TimeoutException, json.JSONDecodeError:
+        except (httpx.TimeoutException, json.JSONDecodeError):
             return await self._call_anthropic(prompt)
 
     async def _call_openai(self, prompt: str):

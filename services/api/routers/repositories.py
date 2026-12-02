@@ -23,7 +23,8 @@ class ConnectRepoBody(BaseModel):
 
 @router.get("/repositories")
 async def list_repositories(ctx=Depends(get_context)):
-    return {"items": [], "tenant_id": str(ctx.tenant_id)}
+    items = await container().repo.list(ctx)
+    return {"items": items, "tenant_id": str(ctx.tenant_id)}
 
 
 @router.post("/repositories", status_code=201)

@@ -1,0 +1,3 @@
+{"task_id": "t1", "completed": true, "recovered": true, "eligible": true}
+{"task_id": "t2", "completed": true, "recovered": false, "eligible": true}
+{"task_id": "t3", "completed": false, "recovered": false, "eligible": false}

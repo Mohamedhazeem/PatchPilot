@@ -42,6 +42,7 @@ class PatchService:
 
         # Baseline must fail, patched must pass (evidence recorded by worker).
         baseline = await self._sandbox.run(workspace_id, "python_pytest", ["tests/"])
+        await self._sandbox.apply(workspace_id, diff)
         patched = await self._sandbox.run(workspace_id, "python_pytest", ["tests/"])
         if baseline.get("exit_code") == 0 or patched.get("exit_code") != 0:
             repairs = 0

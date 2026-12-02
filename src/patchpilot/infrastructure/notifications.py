@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import time
 from dataclasses import dataclass
 
@@ -29,16 +31,21 @@ class Emailer:
 class SignedWebhook:
     def __init__(self, url: str, secret: str):
         self._url = url
-        self._secret = secret
+        self._secret = secret.encode()
 
     async def post(self, notice: Notice, key: str) -> str:
         body = f"{notice.approval_id}:{notice.run_id}:{key}".encode()
         ts = str(int(time.time()))
+        sig = hmac.new(self._secret, body, hashlib.sha256).hexdigest()
         async with httpx.AsyncClient(timeout=10) as client:
             await client.post(
                 self._url,
                 content=body,
-                headers={"X-Timestamp": ts, "X-Idempotency-Key": key},
+                headers={
+                    "X-Timestamp": ts,
+                    "X-Idempotency-Key": key,
+                    "X-Signature": f"sha256={sig}",
+                },
             )
         return "posted"
 

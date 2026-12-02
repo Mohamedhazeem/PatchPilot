@@ -39,3 +39,10 @@ class GVisorWorker:
             log_hash=hashlib.sha256(proc.stdout.encode()).hexdigest(),
             profile=profile_id,
         )
+
+    async def apply(self, workspace_id: str, diff: str) -> dict:
+        proc = subprocess.run(  # noqa: S603
+            [self._runtime, "exec", workspace_id, "git", "apply", "-"],
+            input=diff, capture_output=True, text=True, timeout=120,
+        )
+        return {"applied": proc.returncode == 0, "exit_code": proc.returncode}

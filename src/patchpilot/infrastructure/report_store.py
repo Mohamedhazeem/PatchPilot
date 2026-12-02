@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import text
@@ -17,6 +18,10 @@ class ReportStore:
     async def save(self, report) -> None:
         payload = json.dumps(report.__dict__, sort_keys=True, default=str)
         content_hash = hashlib.sha256(payload.encode()).hexdigest()
+        object_key = f"reports/{report.run_id}.json"
+        body_path = Path("object-storage") / object_key
+        body_path.parent.mkdir(parents=True, exist_ok=True)
+        body_path.write_text(payload)
         await self._session.execute(
             text(
                 "INSERT INTO app.artifacts "
@@ -28,7 +33,7 @@ class ReportStore:
             {
                 "tenant_id": str(self._tenant_id),
                 "run_id": str(report.run_id),
-                "object_key": f"reports/{report.run_id}.json",
+                "object_key": object_key,
                 "content_hash": content_hash,
                 "byte_size": len(payload),
                 "retention_until": report.created_at,

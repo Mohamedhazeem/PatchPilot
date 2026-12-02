@@ -34,7 +34,13 @@ async def create_issue(body: IssueBody, ctx=Depends(get_context)):
     intake = make_intake(
         body.repository_id, body.source_type, body.title, body.description, body.external_ref
     )
-    return {"status": "pending", "tenant_id": str(ctx.tenant_id), "untrusted": intake.untrusted}
+    issue_id = await container().repo.insert_issue(ctx, intake)
+    return {
+        "id": str(issue_id),
+        "status": "pending",
+        "tenant_id": str(ctx.tenant_id),
+        "untrusted": intake.untrusted,
+    }
 
 
 @router.post("/issues/{issue_id}/runs", status_code=202)

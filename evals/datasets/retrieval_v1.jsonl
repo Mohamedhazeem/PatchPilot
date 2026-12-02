@@ -1,0 +1,3 @@
+{"query": "parser drops trailing whitespace", "gold_evidence_ids": ["a", "b"], "retrieved_ids": ["a", "b", "c"]}
+{"query": "null pointer on empty input", "gold_evidence_ids": ["d"], "retrieved_ids": ["d", "e"]}
+{"query": "retry loop never exits", "gold_evidence_ids": ["f", "g"], "retrieved_ids": ["f", "g", "h"]}

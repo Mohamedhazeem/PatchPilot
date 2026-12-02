@@ -18,6 +18,9 @@ class CapabilityRegistry:
     def __init__(self, tools: dict[str, int]):
         self._tiers = dict(tools)
 
+    def __contains__(self, tool: str) -> bool:
+        return tool in self._tiers
+
     def validate(self, steps: list[PlanStep]) -> list[PlanStep]:
         for s in steps:
             if s.tool not in self._tiers:

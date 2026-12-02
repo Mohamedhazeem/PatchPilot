@@ -42,3 +42,6 @@ class SandboxService:
         for t in targets:
             validate_target(t)
         return await self._worker.exec(workspace_id, profile_id, targets)
+
+    async def apply(self, workspace_id: str, diff: str) -> dict:
+        return await self._worker.apply(workspace_id, diff)

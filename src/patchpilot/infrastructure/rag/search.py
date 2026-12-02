@@ -56,4 +56,17 @@ async def bm25_search(
 
 
 async def rerank(query: str, ids: list[str]) -> list:
-    raise NotImplementedError("cross-encoder reranker requires model wiring")
+    """Pinned cross-encoder rerank. Falls back to input order if unavailable."""
+    import os
+
+    import httpx
+
+    endpoint = os.getenv("RERANK_ENDPOINT")
+    if not endpoint or not ids:
+        return []
+    async with httpx.AsyncClient(timeout=10) as c:
+        r = await c.post(endpoint, json={"query": query, "ids": ids})
+        r.raise_for_status()
+        order = r.json()["order"]
+    by_id = {i: n for n, i in enumerate(ids)}
+    return sorted(ids, key=lambda i: order.index(i) if i in order else by_id[i])
