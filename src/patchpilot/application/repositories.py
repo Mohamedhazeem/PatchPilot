@@ -21,16 +21,22 @@ class ConnectRepoInput:
 
 
 class RepositoryService:
-    def __init__(self, repo, connection_repo, cipher, audit):
+    def __init__(self, repo, connection_repo, cipher, audit, github=None):
         self._repo = repo
         self._connections = connection_repo
         self._cipher = cipher
         self._audit = audit
+        self._github = github
 
     async def connect(self, ctx: RequestContext, data: ConnectRepoInput) -> UUID:
         if not policy.allowed(policy.Role(ctx.role), "repo:connect"):
             raise Forbidden()
-        # Verify the installation is authorized for this tenant.
+        # Verify the installation is authorized for this tenant (T124).
+        if self._github is not None:
+            inst = await self._github.get_installation(data.installation_id)
+            if inst is None or inst.get("status") != "active":
+                self._audit.next(action="repo.connect.denied", entity_type="repository")
+                raise RepositoryNotAuthorized()
         conn = await self._connections.find_active(ctx, data.provider, data.installation_id)
         if conn is None:
             self._audit.next(action="repo.connect.denied", entity_type="repository")

@@ -1,4 +1,4 @@
-"""Composition root (dev). Real deployments swap in Postgres-backed repos."""
+"""Composition root. `build(session)` wires Postgres-backed repos; default is dev memory."""
 
 from __future__ import annotations
 
@@ -6,9 +6,12 @@ from uuid import UUID
 
 from patchpilot.application.repositories import RepositoryService
 from patchpilot.application.runs import RunService
+from patchpilot.infrastructure.approval_store import ApprovalStore
 from patchpilot.infrastructure.audit import AuditWriter
 from patchpilot.infrastructure.encryption import CredentialCipher
 from patchpilot.infrastructure.providers.github import GitHubAppClient
+from patchpilot.infrastructure.repositories import RepositoryRepository
+from patchpilot.infrastructure.secrets import SecretStore
 
 
 class _MemoryRepo:
@@ -45,13 +48,26 @@ class _Audit:
 
 
 class Container:
-    def __init__(self):
-        self.repo = _MemoryRepo()
+    def __init__(self, repo, github, audit=None):
+        self.repo = repo
+        self.github = github
+        self.audit = audit or AuditWriter(None, UUID())
         self.cipher = CredentialCipher("kms://key")
-        self.audit = AuditWriter(None, UUID())
-        self.github = GitHubAppClient("", "")
-        self.repository_service = RepositoryService(self.repo, self.repo, self.cipher, self.audit)
-        self.run_service = RunService(self.repo, self.audit)
+        self.repository_service = RepositoryService(repo, repo, self.cipher, self.audit, github)
+        self.run_service = RunService(repo, self.audit)
+        self.approval_store = None
+
+    @classmethod
+    def build(cls, session, tenant_id: UUID) -> Container:
+        """Postgres-backed wiring (T109)."""
+        secrets = SecretStore()
+        github = GitHubAppClient(
+            secrets.get("GITHUB_APP_ID"), secrets.get("GITHUB_APP_PRIVATE_KEY")
+        )
+        audit = AuditWriter(session, tenant_id)
+        c = cls(RepositoryRepository(session, tenant_id), github, audit)
+        c.approval_store = ApprovalStore(session, tenant_id)
+        return c
 
 
 _container: Container | None = None
@@ -60,5 +76,5 @@ _container: Container | None = None
 def container() -> Container:
     global _container
     if _container is None:
-        _container = Container()
+        _container = Container(_MemoryRepo(), GitHubAppClient("", ""))
     return _container
