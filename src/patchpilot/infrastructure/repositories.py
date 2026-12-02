@@ -17,13 +17,14 @@ class RepositoryRepository(TenantRepository):
         )
 
     async def insert(self, ctx, conn_id, data) -> UUID:
-        row = await self.fetch_one(
+        row = await self.exec(
             "INSERT INTO app.repositories "
             "(tenant_id, connection_id, provider_repo_id, owner_name, repo_name, full_name, "
             " default_branch, created_by) "
             "VALUES (:tenant_id, :connection_id, :provider_repo_id, :owner_name, :repo_name, "
             " :full_name, :default_branch, :created_by) RETURNING id::text AS id",
             {
+                "tenant_id": str(ctx.tenant_id),
                 "connection_id": str(conn_id),
                 "provider_repo_id": data.provider_repo_id,
                 "owner_name": data.full_name.split("/")[0],
@@ -45,13 +46,14 @@ class RunRepository(TenantRepository):
         )
 
     async def insert(self, ctx, data, *, request_hash, status) -> UUID:
-        row = await self.fetch_one(
+        row = await self.exec(
             "INSERT INTO app.agent_runs "
             "(tenant_id, issue_id, requested_by, base_commit_sha, target_branch, status, "
             " idempotency_key, request_hash) "
             "VALUES (:tenant_id, :issue_id, :requested_by, :base_commit_sha, :target_branch, "
             " :status, :key, :hash) RETURNING id::text AS id",
             {
+                "tenant_id": str(ctx.tenant_id),
                 "issue_id": str(data.issue_id),
                 "requested_by": str(ctx.user_id),
                 "base_commit_sha": data.base_commit_sha,

@@ -60,7 +60,8 @@ class AuditWriter:
                 " approval_status, previous_event_hash, event_hash, metadata_redacted) "
                 "VALUES (:tenant_id, :actor_user_id, :run_id, :action, :entity_type, "
                 " :entity_id, :tool_name, :tier, :input_hash, :output_hash, "
-                " :approval_status, :previous_event_hash, :event_hash, :metadata_redacted)"
+                " :approval_status, :previous_event_hash, :event_hash, "
+                " CAST(:metadata_redacted AS jsonb))"
             ),
             {
                 "tenant_id": row["tenant_id"],
@@ -76,6 +77,6 @@ class AuditWriter:
                 "approval_status": row.get("approval_status"),
                 "previous_event_hash": row.get("previous_event_hash"),
                 "event_hash": row["event_hash"],
-                "metadata_redacted": row["metadata_redacted"],
+                "metadata_redacted": json.dumps(row["metadata_redacted"]),
             },
         )

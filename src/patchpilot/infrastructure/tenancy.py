@@ -33,3 +33,7 @@ class TenantRepository:
         scoped_sql, scoped_params = self.scope(sql)
         merged = {**(params or {}), **scoped_params}
         return (await self._session.execute(text(scoped_sql), merged)).all()
+
+    async def exec(self, sql: str, params: dict | None = None):
+        """Execute a statement that sets tenant_id as a column (INSERT), no predicate."""
+        return (await self._session.execute(text(sql), params or {})).first()

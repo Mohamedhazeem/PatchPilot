@@ -39,7 +39,7 @@ class RunService:
         rh = request_hash(data)
         existing = await self._runs.find_by_idempotency(ctx, data.idempotency_key)
         if existing is not None:
-            return existing["id"], False  # replay: no duplicate work
+            return (existing["id"] if isinstance(existing, dict) else existing[0]), False
         run_id = await self._runs.insert(ctx, data, request_hash=rh, status=RunState.QUEUED.value)
         self._audit.next(action="run.create", entity_type="run", entity_id=run_id)
         return run_id, True

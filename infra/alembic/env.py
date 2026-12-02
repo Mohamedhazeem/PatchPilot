@@ -7,6 +7,7 @@ transactionally so `alembic upgrade head` provisions the schema + RLS.
 from __future__ import annotations
 
 import asyncio
+import os
 from logging.config import fileConfig
 from pathlib import Path
 
@@ -17,6 +18,10 @@ config = context.config
 if config.config_file_name:
     fileConfig(config.config_file_name)
 
+# Prefer DATABASE_URL from the environment (set by .env / compose) over the ini.
+if os.getenv("DATABASE_URL"):
+    config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])
+
 MIGRATIONS = Path("infra/db/migrations")
 
 
@@ -26,7 +31,9 @@ def _sql_files() -> list[Path]:
 
 def run_migrations(connection) -> None:
     for path in _sql_files():
-        connection.exec_driver_sql(path.read_text())
+        # Escape % so psycopg does not treat format() specifiers (%I) as placeholders.
+        sql = path.read_text().replace("%", "%%")
+        connection.exec_driver_sql(sql)
 
 
 async def run_async() -> None:
