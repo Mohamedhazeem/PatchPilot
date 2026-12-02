@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "@docs/spec.md" — the authoritative product and system specification (v1.0.0). This feature spec scopes the first release (MVP boundary, docs/spec.md §1.1) for planning; docs/spec.md remains the source of truth for full detail.
+**Input**: User description: "@docs/spec.md" — the authoritative product and system specification (v1.0.0). This feature spec scopes the first release (MVP boundary, docs/spec.md §1.1) for planning. **Precedence**: docs/spec.md is the authoritative product baseline; this feature spec is derived from it and MUST NOT relax it.
 
 ## Clarifications
 
@@ -70,7 +70,7 @@ A developer gets relevant code, docs, commits, and related issues so the root-ca
 
 ### User Story 4 - Reproduce the reported failure (Priority: P1)
 
-A developer sees the agent run bounded tests against the baseline to confirm whether the defect reproduces.
+A developer sees the agent run bounded tests (within the FR-014 limits) against the baseline to confirm whether the defect reproduces.
 
 **Why this priority**: Reproduction is the factual basis for a fix; a non-reproduced issue must never be reported resolved.
 
@@ -86,7 +86,7 @@ A developer sees the agent run bounded tests against the baseline to confirm whe
 
 ### User Story 5 - Generate and validate a patch (Priority: P1)
 
-A developer gets a targeted patch with a regression test and validation evidence to review a meaningful fix.
+A developer gets a targeted patch with a regression test and validation evidence to review a scoped fix (a patch within the approved envelope plus a passing regression test).
 
 **Why this priority**: The patch plus evidence is the core deliverable the user acts on.
 
@@ -95,7 +95,7 @@ A developer gets a targeted patch with a regression test and validation evidence
 **Acceptance Scenarios**:
 
 1. **Given** a reproduced failure, **When** a patch is proposed, **Then** it is applied only inside the authorized workspace against the approved base SHA.
-2. **Given** a patch outside the path envelope or over the file-count limit, **When** validated, **Then** it is rejected and a revised envelope requires human approval.
+2. **Given** a patch outside the path envelope or over the file-count limit (default 30), **When** validated, **Then** it is rejected and a revised envelope requires human approval.
 3. **Given** repeated test failures, **When** the repair budget (initial + 2) is exhausted, **Then** status is `tests_failed` or `blocked` and no PR is published.
 
 ---
@@ -144,18 +144,18 @@ A tenant administrator keeps every repository, run, chunk, cache entry, artifact
 
 1. **Given** two tenants with identical external issue numbers, **When** either retrieves its issue, **Then** it receives only its own row.
 2. **Given** a tenant-scoped connection lacking tenant context, **When** it queries protected tables, **Then** zero rows are returned and writes are rejected.
-3. **Given** a presigned artifact URL request, **When** generated, **Then** it is short-lived and bound to the same tenant and authorized run.
+3. **Given** a presigned artifact URL request, **When** generated, **Then** it is short-lived (TTL ≤ 5 minutes) and bound to the same tenant and authorized run.
 
 ---
 
 ### Edge Cases
 
-- A defect references a missing or inaccessible GitHub/Sentry object → run becomes `blocked` with a safe error; no context is fabricated.
+- A defect references a missing or inaccessible GitHub/Sentry object → run becomes `blocked` with a redacted error-envelope response; no context is fabricated.
 - A test needs network not on the package-install allowlist → access is denied and `network_denied` is recorded without exposing credentials.
 - A user from another tenant attempts to resume a thread → denied before the checkpoint loads.
-- A patch introduces protected-path, binary, lockfile, or vendored changes → rejected by scope/security checks.
+- A patch introduces protected-path (Tier-0 files or repository-policy denies), binary, lockfile, or vendored changes → rejected by scope/security checks.
 - The base branch moves after approval → approval invalidated; a new payload and approval are required.
-- Spend, tool-call, wall-time, or token budget is reached → the run stops and reports the blocker; limits are never silently raised.
+- Spend, tool-call, wall-time, or model-call budget is reached → the run stops and reports the blocker; limits are never silently raised.
 - Two concurrent runs target the same repository → each gets an isolated workspace and a distinct branch; if one publishes first and the base branch moves, the other's approval is invalidated and a fresh approval is required.
 - Email or webhook delivery fails for a pending approval → the approval remains valid in-app and the decision is unaffected; delivery is retried best-effort without creating duplicates.
 
@@ -170,16 +170,16 @@ A tenant administrator keeps every repository, run, chunk, cache entry, artifact
 - **FR-005**: The system MUST accept `github_issue`, `sentry_event`, and `manual_report` intake.
 - **FR-006**: A run MUST pin its repository and immutable base commit before retrieval or sandbox use.
 - **FR-007**: Run creation MUST be idempotent by tenant, user, idempotency key, and request-body hash.
-- **FR-008**: The run state machine MUST allow only explicit transitions and log illegal ones.
-- **FR-009**: Retrieval MUST combine dense and true lexical search, fuse rankings, rerank, and return at most 20 results; a plain full-text fallback MUST be labelled and cannot count as production lexical acceptance.
+- **FR-008**: The run state machine MUST allow only these explicit states — `queued`, `planning`, `investigating`, `awaiting_tier2_approval`, `reproducing`, `patching`, `validating`, `awaiting_tier3_approval`, `pr_opened`, `blocked`, `not_reproduced`, `tests_failed`, `rejected`, `cancelled`, `failed` — and MUST log illegal transitions to the audit log.
+- **FR-009**: Retrieval MUST combine dense and true BM25 lexical search (ParadeDB `pg_search`), fuse rankings, rerank, and return at most 20 results; a plain full-text fallback MUST be labelled `postgres_fts` and cannot count as production lexical acceptance.
 - **FR-010**: Every evidence item MUST carry a source reference and content hash; the index MUST be tenant- and repository-scoped.
 - **FR-011**: Planning output MUST be a typed plan validated against server-registered capabilities; unknown tools or unbounded actions MUST be rejected.
 - **FR-012**: Model output MUST pass schema parsing, domain validation, and policy authorization before it has any effect.
-- **FR-013**: Transient tool calls MAY be retried at most 3 times with backoff and jitter; authorization, policy, validation, and not-found errors MUST NOT be retried.
+- **FR-013**: Transient tool calls MAY be retried at most 3 times (4 total attempts) with exponential backoff of 1s, 2s, 4s plus 0–20% jitter; authorization, policy, validation, and not-found errors MUST NOT be retried.
 - **FR-014**: A patch gets an initial attempt plus at most 2 repairs; per-run tool-call, wall-time, model-call, and spend limits MUST be enforced and MUST stop the run when reached.
 - **FR-015**: Sandbox execution MUST be ephemeral, rootless, read-only base, single scoped workspace, no host/socket access, no production secrets, resource limits, and default-deny network. The MVP isolation MUST use a container runtime with gVisor (userspace kernel) as the isolation boundary; microVM or hosted sandboxes are not part of the MVP.
 - **FR-016**: The executor MUST accept typed command-profile IDs from an allowlist and MUST NOT accept a shell command string.
-- **FR-017**: Path operations MUST reject traversal and symlink escape; patch application MUST verify base SHA, scope, size, and compute a diff hash.
+- **FR-017**: Path operations MUST reject traversal and symlink escape; patch application MUST verify base SHA, scope, size, and compute a diff hash, MUST reject binary/lockfile/vendored and policy-protected paths (Tier-0 files plus repository-policy denies), and MUST enforce a maximum changed-file count (default 30).
 - **FR-018**: Baseline reproduction MUST run before patching and the same test MUST rerun after patching.
 - **FR-019**: A PR MAY be proposed only with passing scope inspection and required test evidence.
 - **FR-020**: PR publication MUST pause at a durable approval bound to an immutable payload hash and revalidated at execution; a base-SHA or diff change invalidates it.
@@ -188,7 +188,7 @@ A tenant administrator keeps every repository, run, chunk, cache entry, artifact
 - **FR-023**: Each run MUST produce one versioned report where every material claim is classified as observed, reproduced, validated, hypothesis, or unverified with evidence IDs.
 - **FR-024**: Approval-gated external writes MUST use a tenant-scoped outbox with idempotency so no duplicate branch or PR is created.
 - **FR-025**: Multiple concurrent runs MAY target the same repository; each MUST use an isolated workspace and a distinct branch, and a base-branch move by one run MUST invalidate the others' approvals.
-- **FR-026**: Pending approvals MUST be surfaced in-app and also delivered by email and signed webhook; notification delivery MUST be best-effort and MUST NOT block or duplicate the approval decision.
+- **FR-026**: Pending approvals MUST be surfaced in-app and also delivered by email and signed webhook (HMAC-SHA256 with a rotated secret and a bounded replay window); notification delivery MUST be best-effort, idempotent by an approval-scoped key, and MUST NOT block or duplicate the approval decision.
 - **FR-027**: Indexing size limits MUST be configurable, defaulting to a maximum repository size of 10 GB and a maximum per-file size of 50 MB; files above the per-file limit are skipped and recorded.
 
 ### Key Entities *(include if feature involves data)*
@@ -207,13 +207,14 @@ A tenant administrator keeps every repository, run, chunk, cache entry, artifact
 ### Measurable Outcomes
 
 - **SC-001**: A maintainer can connect a repository and see it only within their tenant, with zero cross-tenant reads in negative tests.
-- **SC-002**: A developer can submit a defect and receive a run ID in under 1 second (P95), with duplicate submissions creating no duplicate runs.
+- **SC-002**: A developer can submit a defect and receive a run ID within 500 ms (P95), matching the API submit target, with duplicate submissions creating no duplicate runs.
 - **SC-003**: At least 70% of searches return a labelled gold passage in the top 5 (Recall@5).
 - **SC-004**: At least 90% of cited claims are supported by their evidence (citation precision).
 - **SC-005**: A reproducible defect yields a patch that passes the reproduction test on the patched tree and fails on the baseline in at least 60% of curated tasks.
 - **SC-006**: 100% of unauthorized or unapproved Tier-3 publication attempts are halted before any external side effect.
 - **SC-007**: An approval paused before a restart resumes successfully when unexpired, with no completed step rerun.
-- **SC-008**: Mean cost per completed task is at most USD 3.00 and never exceeds the USD 5.00 ceiling.
+- **SC-008**: Mean cost per completed task is at most USD 3.00 and never exceeds the USD 5.00 hard ceiling.
+- **SC-009**: At least 70% of eligible transient tool-call failures are recovered without human intervention (recovery rate).
 
 ## Assumptions
 

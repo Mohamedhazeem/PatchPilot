@@ -22,6 +22,8 @@ Derived from `docs/architecture.md` §3. All tenant tables use `PRIMARY KEY (ten
 - **task_grants** (Tier-2): `run_id`, `repository_id`, `grant_payload`, `payload_hash`, `allowed_paths`, `command_profile_ids[]`, `max_runtime_seconds(60..900)`, `max_memory_mib(1024..8192)`, `max_cpu_cores(≤4)`, `max_cost_usd(≤5)`, `approved_by/at`, `expires_at`, `revoked_at`; `CHECK(expires_at > approved_at)`.
 - **approvals** (Tier-2/3): `run_id`, `action_type(tier2_execution_grant|publish_github_pr|material_cost|scope_expansion)`, `action_payload`, `payload_hash`, `tool_manifest_hash`, `status(pending|approved|rejected|changes_requested|expired|invalidated)`, `requested_by`, `decided_by`, `expires_at`.
 
+> **Authoritative source**: `task_grants` holds the Tier-2 execution envelope (paths, profiles, limits, cost, expiry); the `approvals` row with `action_type = tier2_execution_grant` is the decision/audit record that references it. The grant envelope is not duplicated in `approvals`.
+
 ### Retrieval & evidence
 - **repository_documents**: `repository_id`, `source_type(code|documentation|issue|commit|sentry)`, `commit_sha`, `source_key`, `path`, `language`, `symbol_name`, `content_hash`, `byte_size`, `indexing_status(pending|indexed|skipped|failed)`; `UNIQUE(tenant_id, repository_id, commit_sha, source_key)`.
 - **retrieval_chunks**: `document_id`, `commit_sha`, `chunk_index`, `line_start/end`, `content`, `search_vector tsvector` (labelled `postgres_fts` fallback), `embedding vector(1536)`, `embedding_model/revision`; `PK(id)` + `UNIQUE(tenant_id, id)`; `UNIQUE(tenant_id, document_id, chunk_index)`; HNSW (vector) + `pg_search` BM25 indexes.
