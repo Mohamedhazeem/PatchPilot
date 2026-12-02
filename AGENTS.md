@@ -52,6 +52,36 @@ Never create competing sources of truth. When documents conflict, stop and reque
 - Never merge or deploy autonomously.
 - Do not introduce dependencies, providers, permissions, or integrations without human approval.
 
+### 3.1 Commit Discipline (always commit in logical boundaries)
+
+- ALWAYS split work into MULTIPLE commits, one per coherent logical change — never a
+  single catch-all commit for unrelated changes.
+- A commit boundary is a logical unit: one feature, one fix, one refactor, one
+  docs/spec change, or one dependency bump. Each commit MUST build and pass
+  verification on its own.
+- Group by intent, not by file count. Files that belong to the same logical change
+  go in the same commit; unrelated files go in separate commits.
+- Order commits so each is independently reviewable and, where possible, revertible.
+- Write a concise message per commit in the repo's style (e.g., `feat:`,
+  `fix:`, `docs:`, `refactor:`, `chore:`); the message states the single logical
+  change the commit makes.
+- Never mix code, generated artifacts, and unrelated formatting in one commit.
+- The `pusher` stage MUST commit using these boundaries; it MUST NOT squash a
+  multi-concern change set into one commit.
+
+### 3.2 File Size and Modularity (keep files short)
+
+- Keep every source, doc, and config file SHORT — target under 200 lines, and
+  never exceed ~300 lines. Do NOT create one long file.
+- When a file approaches the limit, split it by responsibility into smaller,
+  cohesive modules (or documents) with clear names and single purposes.
+- Split along logical seams, not arbitrary line counts; each resulting file MUST
+  have one reason to change and be independently understandable.
+- Prefer many small, focused files over a single monolithic file. This applies to
+  code, tests, specs, and Markdown docs alike.
+- A file that must exceed ~300 lines requires a recorded justification (ADR or
+  review note) and an explicit human-approved reason.
+
 ## 4. Verification Requirements
 
 After each logical implementation change:
