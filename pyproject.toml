@@ -1,0 +1,56 @@
+[project]
+name = "patchpilot"
+version = "0.1.0"
+description = "PatchPilot — evidence-gated patch workflow (modular monolith)."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi==0.165.0",
+    "langgraph==1.2.24",
+    "langgraph-checkpoint-postgres==3.2.1",
+    "pydantic>=2",
+    "sqlalchemy[asyncio]>=2",
+    "psycopg[binary]",
+    "alembic",
+    "fastmcp==4.2.6",
+    "langfuse==5.2.0",
+    "opentelemetry-api",
+    "opentelemetry-sdk",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+    "mypy",
+    "httpx",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "services", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+disallow_any_generics = true
+no_implicit_optional = true
+check_untyped_defs = true
+exclude = ["\\.venv", "node_modules"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-ra"
