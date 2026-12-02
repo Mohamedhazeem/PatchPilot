@@ -9,6 +9,7 @@ dependencies = [
     "langgraph==1.2.24",
     "langgraph-checkpoint-postgres==3.2.1",
     "pydantic>=2",
+    "pydantic-settings>=2",
     "sqlalchemy[asyncio]>=2",
     "psycopg[binary]",
     "alembic",
@@ -53,4 +54,5 @@ exclude = ["\\.venv", "node_modules"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+pythonpath = ["src"]
 addopts = "-ra"
