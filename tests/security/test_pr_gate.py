@@ -15,8 +15,17 @@ def test_publishable():
     assert_publishable(_ok())
 
 
-@pytest.mark.parametrize("field", ["within_scope", "secrets_detected", "protected_paths_changed",
-                                   "baseline_failed", "patched_passed", "required_tests_passed"])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "within_scope",
+        "secrets_detected",
+        "protected_paths_changed",
+        "baseline_failed",
+        "patched_passed",
+        "required_tests_passed",
+    ],
+)
 def test_each_gate_blocks(field):
     g = _ok()
     kwargs = {**g.__dict__}

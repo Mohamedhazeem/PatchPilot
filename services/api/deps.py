@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import Header
 
 from patchpilot.domain.context import RequestContext
-from patchpilot.infrastructure.errors import TENANT_CONTEXT_REQUIRED, envelope
+from patchpilot.infrastructure.errors import TENANT_CONTEXT_REQUIRED
 
 
 async def get_context(

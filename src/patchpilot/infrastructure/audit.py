@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 
@@ -41,11 +41,11 @@ class AuditWriter:
             "entity_id": str(entity_id) if entity_id else None,
             "tier": tier,
             "metadata_redacted": metadata_redacted or {},
-            "occurred_at": datetime.now(timezone.utc).isoformat(),
+            "occurred_at": datetime.now(UTC).isoformat(),
             "previous_event_hash": self._prev,
         }
         row["event_hash"] = event_hash(self._prev, row)
-        self._prev = row["event_hash"]
+        self._prev = str(row["event_hash"])
         return row
 
     async def persist(self, row: dict) -> None:
@@ -55,10 +55,12 @@ class AuditWriter:
         await self._session.execute(
             text(
                 "INSERT INTO app.audit_events "
-                "(tenant_id, actor_user_id, run_id, action, entity_type, entity_id, tool_name, tier, "
-                " input_hash, output_hash, approval_status, previous_event_hash, event_hash, metadata_redacted) "
-                "VALUES (:tenant_id, :actor_user_id, :run_id, :action, :entity_type, :entity_id, :tool_name, :tier, "
-                " :input_hash, :output_hash, :approval_status, :previous_event_hash, :event_hash, :metadata_redacted)"
+                "(tenant_id, actor_user_id, run_id, action, entity_type, "
+                " entity_id, tool_name, tier, input_hash, output_hash, "
+                " approval_status, previous_event_hash, event_hash, metadata_redacted) "
+                "VALUES (:tenant_id, :actor_user_id, :run_id, :action, :entity_type, "
+                " :entity_id, :tool_name, :tier, :input_hash, :output_hash, "
+                " :approval_status, :previous_event_hash, :event_hash, :metadata_redacted)"
             ),
             {
                 "tenant_id": row["tenant_id"],

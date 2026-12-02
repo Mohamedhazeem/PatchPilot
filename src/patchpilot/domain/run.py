@@ -66,7 +66,14 @@ def can_transition(src: RunState, dst: RunState) -> bool:
 def transition(src: RunState, dst: RunState, audit=None) -> RunState:
     if not can_transition(src, dst):
         if audit is not None:
-            audit(action="run.illegal_transition", entity_type="run",
-                  metadata_redacted={"src": src.value, "dst": dst.value})
+            payload = dict(
+                action="run.illegal_transition",
+                entity_type="run",
+                metadata_redacted={"src": src.value, "dst": dst.value},
+            )
+            if hasattr(audit, "next"):
+                audit.next(**payload)
+            else:
+                audit(**payload)
         raise IllegalTransition(src, dst)
     return dst

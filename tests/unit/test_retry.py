@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-
 import pytest
 
 from patchpilot.infrastructure.retry import is_retryable, with_retry

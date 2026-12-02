@@ -25,7 +25,9 @@ class Budget:
             or self.cost_usd >= MAX_COST_USD
         )
 
-    def charge(self, *, tool: bool = False, model: bool = False, wall: int = 0, cost: float = 0.0) -> None:
+    def charge(
+        self, *, tool: bool = False, model: bool = False, wall: int = 0, cost: float = 0.0
+    ) -> None:
         self.tool_calls += int(tool)
         self.model_calls += int(model)
         self.wall_seconds += wall

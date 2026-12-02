@@ -50,7 +50,9 @@ def test_altered_diff_blocks():
         revalidate(
             ApprovalStatus.APPROVED,
             stored_payload_hash=canonical_hash(p),
-            current_payload_hash=canonical_hash(PublishPayload(**{**p.__dict__, "diff_hash": "e" * 64})),
+            current_payload_hash=canonical_hash(
+                PublishPayload(**{**p.__dict__, "diff_hash": "e" * 64})
+            ),
             stored_manifest_hash="m",
             current_manifest_hash="m",
             stored_base_sha="base1",

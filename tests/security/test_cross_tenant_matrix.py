@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from patchpilot.domain.context import RequestContext, require_tenant
+from patchpilot.domain.context import require_tenant
 from patchpilot.infrastructure.artifacts import ArtifactSigner
 from patchpilot.infrastructure.tenancy import TenantRepository
 

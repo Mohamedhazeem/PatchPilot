@@ -27,7 +27,9 @@ class Telemetry:
                 span.set_attribute(k, v)
             yield span
 
-    def record_usage(self, *, model: str, input_tokens: int, output_tokens: int, cost_usd: float) -> None:
+    def record_usage(
+        self, *, model: str, input_tokens: int, output_tokens: int, cost_usd: float
+    ) -> None:
         if self._tracer is None:
             return
         span = self._tracer.start_span("model.usage")

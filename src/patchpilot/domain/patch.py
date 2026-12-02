@@ -14,7 +14,9 @@ PROTECTED_PATHS = (
     "docs/security.md",
     "docs/constitution.md",
 )
-LOCKFILE_RE = re.compile(r"(^|/)(poetry\.lock|uv\.lock|package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$")
+LOCKFILE_RE = re.compile(
+    r"(^|/)(poetry\.lock|uv\.lock|package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$"
+)
 VENDOR_RE = re.compile(r"(^|/)(vendor|node_modules|\.venv|dist|build)/")
 BINARY_RE = re.compile(r"^diff --git .*?\n(?!.*\n?diff --git).*?GIT binary patch", re.M)
 
@@ -64,4 +66,6 @@ def parse_and_validate(
         if not any(p == a or p.startswith(a) for a in allowed_paths):
             raise PatchRejected(f"out of scope: {p}")
 
-    return ParsedPatch(tuple(paths), hashlib.sha256(diff.encode()).hexdigest(), additions, deletions)
+    return ParsedPatch(
+        tuple(paths), hashlib.sha256(diff.encode()).hexdigest(), additions, deletions
+    )

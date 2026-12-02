@@ -27,6 +27,18 @@ def classify(text: str) -> bool:
     return bool(IMPERATIVE_RE.search(text))
 
 
-def make_intake(repository_id: UUID, source_type: str, title: str, description: str,
-                external_ref: str | None = None) -> Intake:
-    return Intake(repository_id, source_type, title, description, classify(title + description), external_ref)
+def make_intake(
+    repository_id: UUID,
+    source_type: str,
+    title: str,
+    description: str,
+    external_ref: str | None = None,
+) -> Intake:
+    return Intake(
+        repository_id,
+        source_type,
+        title,
+        description,
+        classify(f"{title} {description}"),
+        external_ref,
+    )

@@ -28,9 +28,7 @@ class Audit:
 def _ctx(role="developer"):
     from patchpilot.domain.context import RequestContext
 
-    return RequestContext(
-        user_id=uuid.uuid4(), tenant_id=uuid.uuid4(), role=role, trace_id="t"
-    )
+    return RequestContext(user_id=uuid.uuid4(), tenant_id=uuid.uuid4(), role=role, trace_id="t")
 
 
 def _input(key="k-1"):
@@ -54,4 +52,5 @@ async def test_create_is_idempotent():
 
 
 def test_request_hash_stable():
-    assert request_hash(_input()) == request_hash(_input())
+    data = _input()
+    assert request_hash(data) == request_hash(data)

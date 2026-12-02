@@ -6,11 +6,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel
+from services.api.container import container
+from services.api.deps import get_context
 
 from patchpilot.application.intake import make_intake
 from patchpilot.application.runs import CreateRunInput
-from services.api.container import container
-from services.api.deps import get_context
 
 router = APIRouter(prefix="/v1", tags=["issues"])
 
@@ -31,7 +31,9 @@ class RunBody(BaseModel):
 
 @router.post("/issues", status_code=201)
 async def create_issue(body: IssueBody, ctx=Depends(get_context)):
-    intake = make_intake(body.repository_id, body.source_type, body.title, body.description, body.external_ref)
+    intake = make_intake(
+        body.repository_id, body.source_type, body.title, body.description, body.external_ref
+    )
     return {"status": "pending", "tenant_id": str(ctx.tenant_id), "untrusted": intake.untrusted}
 
 
@@ -42,6 +44,8 @@ async def create_run(
     idempotency_key: str = Header(alias="Idempotency-Key"),
     ctx=Depends(get_context),
 ):
-    data = CreateRunInput(issue_id, body.repository_id, body.base_commit_sha, body.target_branch, idempotency_key)
+    data = CreateRunInput(
+        issue_id, body.repository_id, body.base_commit_sha, body.target_branch, idempotency_key
+    )
     run_id, created = await container().run_service.create(ctx, data)
     return {"run_id": str(run_id), "duplicate": not created, "idempotency_key": idempotency_key}

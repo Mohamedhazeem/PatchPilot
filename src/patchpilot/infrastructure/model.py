@@ -30,7 +30,7 @@ class ModelGateway:
     async def complete(self, prompt: str) -> tuple[str, ModelUsage]:
         try:
             return await self._call_openai(prompt)
-        except (httpx.TimeoutException, json.JSONDecodeError):
+        except httpx.TimeoutException, json.JSONDecodeError:
             return await self._call_anthropic(prompt)
 
     async def _call_openai(self, prompt: str):
@@ -42,7 +42,9 @@ class ModelGateway:
             )
             r.raise_for_status()
             data = r.json()
-        usage = ModelUsage("openai", self.primary, data.get("input_tokens", 0), data.get("output_tokens", 0))
+        usage = ModelUsage(
+            "openai", self.primary, data.get("input_tokens", 0), data.get("output_tokens", 0)
+        )
         self._usages.append(usage)
         return data["output_text"], usage
 
@@ -51,7 +53,11 @@ class ModelGateway:
             r = await c.post(
                 "https://api.anthropic.com/v1/messages",
                 headers={"x-api-key": self._anthropic_key, "anthropic-version": "2023-06-01"},
-                json={"model": self.fallback, "max_tokens": 1024, "messages": [{"role": "user", "content": prompt}]},
+                json={
+                    "model": self.fallback,
+                    "max_tokens": 1024,
+                    "messages": [{"role": "user", "content": prompt}],
+                },
             )
             r.raise_for_status()
             data = r.json()

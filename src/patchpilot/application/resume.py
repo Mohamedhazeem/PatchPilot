@@ -5,8 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from patchpilot.domain.approval import ApprovalStatus
-
 
 @dataclass(frozen=True)
 class ResumeView:

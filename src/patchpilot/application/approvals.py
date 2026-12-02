@@ -7,7 +7,6 @@ from uuid import UUID
 
 from patchpilot.application import policy
 from patchpilot.domain.approval import (
-    ApprovalInvalidated,
     ApprovalStatus,
     canonical_hash,
     revalidate,
@@ -34,7 +33,14 @@ class ApprovalService:
         self._audit = audit
 
     async def request_interrupt(
-        self, ctx: RequestContext, *, run_id: UUID, payload: object, manifest_hash: str, base_sha: str, expires_at: str
+        self,
+        ctx: RequestContext,
+        *,
+        run_id: UUID,
+        payload: object,
+        manifest_hash: str,
+        base_sha: str,
+        expires_at: str,
     ) -> ApprovalRecord:
         """Durable Tier-3 interrupt: persist a pending approval bound to the payload hash."""
         rec = ApprovalRecord(

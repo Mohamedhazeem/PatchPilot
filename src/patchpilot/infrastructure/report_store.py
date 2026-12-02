@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from uuid import UUID
 
@@ -15,18 +16,20 @@ class ReportStore:
 
     async def save(self, report) -> None:
         payload = json.dumps(report.__dict__, sort_keys=True, default=str)
+        content_hash = hashlib.sha256(payload.encode()).hexdigest()
         await self._session.execute(
             text(
                 "INSERT INTO app.artifacts "
-                "(tenant_id, run_id, artifact_type, object_key, content_hash, content_type, byte_size, retention_until) "
-                "VALUES (:tenant_id, :run_id, 'investigation_report', :object_key, :content_hash, "
-                " 'application/json', :byte_size, :retention_until)"
+                "(tenant_id, run_id, artifact_type, object_key, content_hash, "
+                " content_type, byte_size, retention_until) "
+                "VALUES (:tenant_id, :run_id, 'investigation_report', :object_key, "
+                " :content_hash, 'application/json', :byte_size, :retention_until)"
             ),
             {
                 "tenant_id": str(self._tenant_id),
                 "run_id": str(report.run_id),
                 "object_key": f"reports/{report.run_id}.json",
-                "content_hash": report.claims and "" or "",
+                "content_hash": content_hash,
                 "byte_size": len(payload),
                 "retention_until": report.created_at,
             },

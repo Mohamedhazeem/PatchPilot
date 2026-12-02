@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
-
 import pytest
 
 from patchpilot.application.repositories import Forbidden, RepositoryNotAuthorized

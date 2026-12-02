@@ -28,7 +28,9 @@ FORBIDDEN = {
 
 
 def manifest_hash(secret: str) -> str:
-    return hmac.new(secret.encode(), "|".join(sorted(ALLOWED_TOOLS)).encode(), hashlib.sha256).hexdigest()
+    return hmac.new(
+        secret.encode(), "|".join(sorted(ALLOWED_TOOLS)).encode(), hashlib.sha256
+    ).hexdigest()
 
 
 def exposed_tools() -> dict[str, int]:

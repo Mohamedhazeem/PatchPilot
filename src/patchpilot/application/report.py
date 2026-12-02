@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 CLAIM_CLASSES = {"observed", "reproduced", "validated", "hypothesis", "unverified"}
@@ -32,7 +32,7 @@ class InvestigationReport:
     claims: list[Claim] = field(default_factory=list)
     schema_version: str = SCHEMA_VERSION
     revision: int = 1
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def add_claim(self, text: str, classification: str, evidence_ids: tuple[str, ...]) -> None:
         self.claims.append(Claim(text, classification, evidence_ids))

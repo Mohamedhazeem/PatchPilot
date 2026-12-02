@@ -28,6 +28,8 @@ async def with_retry(
             last = exc
             if attempt >= max_retries or not is_retryable(exc):
                 raise
-            delay = base * (2 ** attempt)
+            delay = base * (2**attempt)
             await asyncio.sleep(delay + random.uniform(0, 0.2 * delay))
-    raise last  # unreachable
+    if last is not None:
+        raise last
+    raise RuntimeError("unreachable")  # pragma: no cover

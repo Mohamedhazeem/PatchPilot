@@ -5,7 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from evals.graders.metrics import citation_precision, passes, recall_at_k, recovery_rate, task_success
+from evals.graders.metrics import (
+    passes,
+    recall_at_k,
+    recovery_rate,
+    task_success,
+)
 
 DATASETS = Path("evals/datasets")
 
