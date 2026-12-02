@@ -30,6 +30,7 @@ async def live() -> dict:
     return {"status": "ok"}
 
 
-from services.api.routers import repositories  # noqa: E402
+from services.api.routers import issues, repositories  # noqa: E402
 
 app.include_router(repositories.router)
+app.include_router(issues.router)
