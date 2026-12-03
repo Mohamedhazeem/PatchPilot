@@ -1,0 +1,12 @@
+# Web app
+
+## Modes
+- local: pnpm dev (port 3000), API at localhost:8000
+- demo: NEXT_PUBLIC_DEMO_MODE=1, PATCHPILOT_DEMO=1
+- prod: AUTH_ALLOW_SIGNUP=false, HSTS on
+
+## Env
+DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, OIDC_AUDIENCE, NEXT_PUBLIC_DEMO_MODE, NEXT_PUBLIC_API_BASE, AUTH_ALLOW_SIGNUP, DEMO_PASSWORD, AUTH_EMAIL_ENABLED
+
+## Runbook
+make db.up && make db.migrate && pnpm dev
