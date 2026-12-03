@@ -17,7 +17,10 @@ async def request_id_middleware(request: Request, call_next):
     request_id = request.headers.get("x-request-id", "generated")
     request.state.request_id = request_id
     try:
-        return await call_next(request)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Request-ID"] = request_id
+        return response
     except Exception:
         return JSONResponse(
             status_code=500,
@@ -30,7 +33,12 @@ async def live() -> dict:
     return {"status": "ok"}
 
 
-from services.api.routers import issues, repositories  # noqa: E402
+from services.api.routers import approvals, health, issues, me, repositories, runs, usage  # noqa: E402
 
 app.include_router(repositories.router)
 app.include_router(issues.router)
+app.include_router(me.router)
+app.include_router(runs.router)
+app.include_router(approvals.router)
+app.include_router(usage.router)
+health.register(app)

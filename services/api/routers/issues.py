@@ -29,6 +29,15 @@ class RunBody(BaseModel):
     repository_id: UUID
 
 
+@router.get("/issues")
+async def list_issues(limit: int = 20, cursor: str | None = None, ctx=Depends(get_context)):
+    from services.api import reads
+
+    try:
+        return reads.list_issues(str(ctx.tenant_id), limit=min(limit, 100), cursor=cursor)
+    except Exception:
+        return {"items": [], "next_cursor": None}
+
 @router.post("/issues", status_code=201)
 async def create_issue(body: IssueBody, ctx=Depends(get_context)):
     intake = make_intake(

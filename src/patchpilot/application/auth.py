@@ -30,9 +30,10 @@ async def verify_oidc(token: str, *, issuer: str, audience: str, jwks_client) ->
         claims = jwt.decode(
             token,
             signing_key.key,
-            algorithms=["RS256", "ES256"],
+            algorithms=["EdDSA"],
             audience=audience,
             issuer=issuer,
+            leeway=30,
             options={"require": ["exp", "iat", "sub"]},
         )
     except jwt.PyJWTError as exc:
